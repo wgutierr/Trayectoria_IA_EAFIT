@@ -802,7 +802,10 @@ with tab4:
     if df is None:
         st.info("Primero carga tus datos en la pestaña 1.")
     else:
-        st.caption(f"Modelo: **{modelo}** · Creatividad: {temperatura} · Configúralo en el menú de la izquierda 👈")
+        resumen_modelo = f"Modelo: **{modelo}**"
+        if "temperature" in opciones_modelo:
+            resumen_modelo += f" · Creatividad: {opciones_modelo['temperature']}"
+        st.caption(resumen_modelo)
         preset = st.selectbox("Elige una plantilla o escribe la tuya", list(PLANTILLAS.keys()))
         instruccion = st.text_area("Instrucción para la IA", value=PLANTILLAS[preset], height=150, key=f"prompt_{preset}")
 

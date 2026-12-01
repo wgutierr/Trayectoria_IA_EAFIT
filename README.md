@@ -10,7 +10,7 @@ Repositorio de apoyo para la clase **"IA para analítica de datos"** del Diploma
 
 | Archivo | Descripción |
 |---|---|
-| `main_app.py` | App en Streamlit con 4 pestañas: **1 · Carga de datos**, **2 · EDA estándar** (con muchas gráficas), **3 · Análisis de datos** (cuantitativo y cualitativo) y **4 · Análisis con IA**. Tiene un menú izquierdo (API Key, modelo, parámetros) y un bloque `# EXTENSIÓN` en la pestaña 3 donde las rutas Integrador y Experto agregan su propio código. |
+| `main_app.py` | App en Streamlit con 4 pestañas: **1 · Carga de datos**, **2 · EDA estándar** (con muchas gráficas), **3 · Análisis de datos** (cuantitativo y cualitativo) y **4 · Análisis con IA**. Tiene un menú izquierdo (modelo y parámetros) y un bloque `# EXTENSIÓN` en la pestaña 3 donde las rutas Integrador y Experto agregan su propio código. |
 | `requirements.txt` | Librerías necesarias para el despliegue (`streamlit`, `pandas`, `openai`, `plotly`, `numpy`). |
 | `maestro.csv` | Dataset completo — 200 estudiantes, base de la que se derivan las tres vistas por nivel. |
 | `basico.csv` | Vista recortada para la ruta Explorador (id, nota final, comentario). |
@@ -37,7 +37,7 @@ Elige una de las dos rutas para tener tu propia copia editable:
 
 1. Entra a [share.streamlit.io](https://share.streamlit.io) con tu cuenta de GitHub.
 2. **Create app** → elige tu repositorio (el fork o el que creaste) → *Main file path*: `main_app.py` → **Deploy**.
-3. En el menú lateral de la app, introduce tu clave vigente en **Clave de API de OpenAI**. Debe aparecer «Llave detectada». Si administras el despliegue, también puedes guardar la clave en **Settings → Secrets** con esta entrada:
+3. Si administras el despliegue, guarda la clave en **Settings → Secrets** con esta entrada:
 
    ```toml
    OPENAI_API_KEY = "tu-clave-de-openai"
@@ -56,7 +56,7 @@ La guía paso a paso (con las 3 misiones, el diagrama de flujo, autoevaluación 
 
 La app llama a la API Responses de OpenAI con `gpt-4.1-mini` como modelo predeterminado. El menú lateral permite elegir `gpt-4.1`, ajustar la creatividad en ambos modelos y limitar las filas que se envían a la IA. También puedes escribir el ID de otro modelo disponible en tu proyecto que admita la API Responses.
 
-Para ejecutarla localmente, instala las dependencias con `python -m pip install -r requirements.txt` e inicia la app con `python -m streamlit run main_app.py`. Puedes configurar la clave mediante la variable de entorno `OPENAI_API_KEY`, el archivo local `.streamlit/secrets.toml` o el campo de la barra lateral. Git ignora el archivo local de secretos.
+Para ejecutarla localmente, instala las dependencias con `python -m pip install -r requirements.txt` e inicia la app con `python -m streamlit run main_app.py`. Puedes configurar la clave mediante la variable de entorno `OPENAI_API_KEY` o el archivo local `.streamlit/secrets.toml`. Git ignora el archivo local de secretos.
 
 ## ✍️ Autor
 

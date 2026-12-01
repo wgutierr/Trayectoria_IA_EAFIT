@@ -229,23 +229,12 @@ def frecuencia_bigramas(serie, top=15):
 st.title("Taller de Analítica de Datos con IA")
 st.sidebar.header("🔑 Configuración de OpenAI")
 
-api_key_input = st.sidebar.text_input(
-    "Clave de API de OpenAI",
-    type="password",
-    placeholder="sk-...",
-    help="Se usa solo mientras esta pestaña está abierta. No queda guardada en el repositorio.",
-)
-api_key = api_key_input.strip() or os.getenv("OPENAI_API_KEY", "").strip()
+api_key = os.getenv("OPENAI_API_KEY", "").strip()
 if not api_key:
     try:  # Alternativa: llave guardada en Settings -> Secrets
         api_key = st.secrets.get("OPENAI_API_KEY", "").strip()
     except StreamlitSecretNotFoundError:
         api_key = ""
-
-if api_key:
-    st.sidebar.success("Llave detectada ✅")
-else:
-    st.sidebar.warning("Falta una clave de OpenAI para usar la pestaña 4.")
 
 modelo_lista = st.sidebar.selectbox("Modelo de OpenAI", MODELOS, index=0)
 modelo_manual = st.sidebar.text_input(
@@ -836,7 +825,7 @@ with tab4:
 
         if st.button("Analizar con IA", type="primary", key="btn_ia"):
             if not api_key:
-                st.error("Configura una clave de API de OpenAI para usar el análisis con IA.")
+                st.error("El análisis con IA requiere que el administrador configure OpenAI en el servidor.")
             elif not instruccion.strip():
                 st.warning("Escribe primero una instrucción para la IA.")
             else:

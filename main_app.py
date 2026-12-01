@@ -8,6 +8,7 @@ La app tiene 4 pestañas que se recorren en orden:
   4 · Análisis con IA         → la IA interpreta tus datos y resultados
 """
 import io
+import os
 import re
 from pathlib import Path
 
@@ -16,7 +17,8 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from groq import Groq
+from openai import APIError, AuthenticationError, OpenAI
+from streamlit.errors import StreamlitSecretNotFoundError
 
 st.set_page_config(
     page_title="Taller IA - Analítica Docente",
@@ -25,7 +27,7 @@ st.set_page_config(
 )
 
 CARPETA = Path(__file__).parent
-MODELOS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+MODELOS = ["gpt-4.1-mini", "gpt-4.1"]
 
 # Orden lógico de variables ordinales (se usa para ordenar tablas y gráficos)
 ORDEN_CATEGORIAS = {
@@ -225,32 +227,34 @@ def frecuencia_bigramas(serie, top=15):
 
 # ================================ Barra lateral =================================
 st.title("Taller de Analítica de Datos con IA")
-st.sidebar.header("🔑 Configuración de la IA")
+st.sidebar.header("🔑 Configuración de OpenAI")
 
 api_key_input = st.sidebar.text_input(
-    "Pega aquí tu API Key de Groq",
+    "Clave de API de OpenAI",
     type="password",
-    placeholder="gsk_...",
+    placeholder="sk-...",
     help="Se usa solo mientras esta pestaña está abierta. No queda guardada en el repositorio.",
 )
-api_key = api_key_input.strip()
+api_key = api_key_input.strip() or os.getenv("OPENAI_API_KEY", "").strip()
 if not api_key:
     try:  # Alternativa: llave guardada en Settings -> Secrets
-        api_key = st.secrets.get("GROQ_API_KEY", "")
-    except Exception:
+        api_key = st.secrets.get("OPENAI_API_KEY", "").strip()
+    except StreamlitSecretNotFoundError:
         api_key = ""
 
 if api_key:
     st.sidebar.success("Llave detectada ✅")
 else:
-    st.sidebar.warning("Falta la API Key. Pégala arriba para usar la pestaña 4.")
+    st.sidebar.warning("Falta una clave de OpenAI para usar la pestaña 4.")
 
-modelo_lista = st.sidebar.selectbox("Modelo de IA", MODELOS, index=0)
+modelo_lista = st.sidebar.selectbox("Modelo de OpenAI", MODELOS, index=0)
 modelo_manual = st.sidebar.text_input(
-    "¿Otro modelo? Escribe su ID (opcional)", placeholder="ej. openai/gpt-oss-120b"
+    "¿Otro modelo? Escribe su ID (opcional)", placeholder="ej. gpt-4.1-nano"
 )
 modelo = modelo_manual.strip() or modelo_lista
-temperatura = st.sidebar.slider("Creatividad (temperature)", 0.0, 1.5, 0.4, 0.1)
+opciones_modelo = {}
+if modelo in MODELOS:
+    opciones_modelo["temperature"] = st.sidebar.slider("Creatividad (temperature)", 0.0, 1.5, 0.4, 0.1)
 max_filas = st.sidebar.slider("Filas de datos que se envían a la IA", 20, 200, 100, 10)
 
 # ==================================== Pestañas ===================================
@@ -832,31 +836,31 @@ with tab4:
 
         if st.button("Analizar con IA", type="primary", key="btn_ia"):
             if not api_key:
-                st.error("Falta tu API Key de Groq. Pégala en el menú de la izquierda 👈")
+                st.error("Configura una clave de API de OpenAI para usar el análisis con IA.")
             elif not instruccion.strip():
                 st.warning("Escribe primero una instrucción para la IA.")
             else:
                 try:
-                    cliente = Groq(api_key=api_key)
-                    with st.spinner("La IA está analizando..."):
-                        respuesta = cliente.chat.completions.create(
+                    with st.spinner("La IA está analizando..."), OpenAI(
+                        api_key=api_key, base_url="https://api.openai.com/v1", timeout=60.0
+                    ) as cliente:
+                        respuesta = cliente.responses.create(
                             model=modelo,
-                            temperature=temperatura,
-                            messages=[
-                                {"role": "system",
-                                 "content": "Eres un analista de datos educativos. Responde en español, de forma clara y concisa."},
-                                {"role": "user", "content": mensaje},
-                            ],
+                            instructions="Eres un analista de datos educativos. Responde en español, de forma clara y concisa.",
+                            input=mensaje,
+                            store=False,
+                            **opciones_modelo,
                         )
-                    texto = respuesta.choices[0].message.content
+                    texto = respuesta.output_text
                     st.session_state["respuesta_ia"] = texto or "(La IA no devolvió texto. Prueba de nuevo o cambia de modelo.)"
                     st.session_state["mensaje_enviado"] = mensaje
-                except Exception as e:
-                    st.error(f"No se pudo obtener respuesta de la IA: {e}")
+                except AuthenticationError:
+                    st.error("OpenAI rechazó la clave. Verifica que esté vigente y pertenezca al proyecto correcto.")
+                except APIError:
+                    st.error("No se pudo obtener una respuesta de OpenAI.")
                     st.info(
-                        "Si el error menciona límite (429), espera 30 segundos y reintenta. "
-                        "Si menciona tamaño (413), baja las filas en el menú izquierdo. "
-                        "Si dice que el modelo no existe, cambia el modelo en el menú izquierdo."
+                        "Revisa la cuota del proyecto y el acceso al modelo seleccionado. "
+                        "Si el mensaje es grande, reduce las filas en el menú izquierdo."
                     )
 
         if st.session_state.get("respuesta_ia"):
